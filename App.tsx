@@ -1,5 +1,8 @@
+
 import React, { useState } from 'react';
 import ImageUploader from './components/ImageUploader';
+import ImageCropper from './components/ImageCropper';
+import CompareModal from './components/CompareModal';
 import TimeTravelPanel from './components/TimeTravelPanel';
 import MagicEditPanel from './components/MagicEditPanel';
 import AnalysisPanel from './components/AnalysisPanel';
@@ -14,12 +17,24 @@ const App: React.FC = () => {
   const [mode, setMode] = useState<AppMode>(AppMode.TIME_TRAVEL);
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isCropping, setIsCropping] = useState(false);
+  const [isComparing, setIsComparing] = useState(false);
 
   const handleImageSelected = (base64: string) => {
     setCurrentImage(base64);
     setResultImage(null);
     setAnalysisResult(null);
     setError(null);
+    // Optionally auto-open cropper on new image upload
+    // setIsCropping(true); 
+  };
+
+  const handleCropComplete = (croppedBase64: string) => {
+    setCurrentImage(croppedBase64);
+    setIsCropping(false);
+    // Clear results as the source image has changed
+    setResultImage(null);
+    setAnalysisResult(null);
   };
 
   const handleProcessing = async (action: () => Promise<void>) => {
@@ -93,6 +108,24 @@ const App: React.FC = () => {
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         
+        {/* Cropping Modal */}
+        {isCropping && currentImage && (
+          <ImageCropper 
+            image={currentImage} 
+            onCropComplete={handleCropComplete} 
+            onCancel={() => setIsCropping(false)} 
+          />
+        )}
+
+        {/* Compare Modal */}
+        {isComparing && currentImage && resultImage && (
+          <CompareModal
+            beforeImage={currentImage}
+            afterImage={resultImage}
+            onClose={() => setIsComparing(false)}
+          />
+        )}
+
         {/* Top Section: Upload and Result Preview */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
           {/* Source Image */}
@@ -104,6 +137,7 @@ const App: React.FC = () => {
             <ImageUploader 
               onImageSelected={handleImageSelected} 
               currentImage={currentImage} 
+              onCropClick={() => setIsCropping(true)}
             />
           </div>
 
@@ -112,12 +146,23 @@ const App: React.FC = () => {
              <div className="flex items-center justify-between">
                <h2 className="font-semibold text-slate-300">Result</h2>
                {resultImage && (
-                 <button onClick={() => downloadImage(resultImage)} className="text-xs text-gold-accent hover:underline flex items-center gap-1">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                    </svg>
-                    Download
-                 </button>
+                 <div className="flex gap-2">
+                   <button 
+                      onClick={() => setIsComparing(true)} 
+                      className="text-xs text-slate-300 hover:text-white hover:bg-slate-700 px-3 py-1 rounded-full transition-colors flex items-center gap-1 border border-slate-600"
+                   >
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                      </svg>
+                      Compare
+                   </button>
+                   <button onClick={() => downloadImage(resultImage)} className="text-xs text-gold-accent hover:underline flex items-center gap-1 px-2 py-1">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                      </svg>
+                      Download
+                   </button>
+                 </div>
                )}
             </div>
             <div className={`
