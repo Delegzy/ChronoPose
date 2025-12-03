@@ -1,0 +1,5 @@
+{
+  "name": "ChronoPose",
+  "description": "A time-travel photo booth application powered by Gemini. Upload your photo and transport yourself to historical eras, perform magic edits with text prompts, or analyze images for detailed insights.",
+  "requestFramePermissions": []
+}
